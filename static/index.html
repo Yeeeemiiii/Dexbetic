@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Glucose + Meals</title>
+<style>body{font-family:system-ui;margin:12px;max-width:720px}canvas{width:100%;height:260px;border:1px solid #ccc;border-radius:8px}
+table{width:100%;border-collapse:collapse}td,th{padding:4px;border-bottom:1px solid #eee;text-align:left}
+form{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}input{padding:8px;width:90px}button{padding:8px 14px}
+.note{color:#666;font-size:.85em}</style></head><body>
+<h2>Glucose + Meals</h2><div id="now"></div><canvas id="c" width="700" height="260"></canvas>
+<form id="f"><input name="carbs_g" type="number" step="0.1" placeholder="Carbs g" required>
+<input name="fat_g" type="number" step="0.1" placeholder="Fat g"><input name="protein_g" type="number" step="0.1" placeholder="Protein g">
+<button>Log meal</button></form>
+<h3>After-meal changes (last 24 h)</h3><table id="t"></table>
+<p class="note">Informational only. This app does not calculate or recommend insulin doses. Dose decisions follow your doctor's plan.</p>
+<script>
+async function load(){
+ const tl=await (await fetch('/api/timeline?hours=6')).json();
+ const R=tl.readings.map(r=>({t:new Date(r.time),v:r.mg_dl})),M=tl.meals.map(m=>({t:new Date(m.time),c:m.carbs_g}));
+ const last=tl.readings[tl.readings.length-1];
+ document.getElementById('now').textContent=last?`Now: ${last.mg_dl} mg/dL ${last.trend}`:'No data';
+ const c=document.getElementById('c'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+ if(!R.length)return;const t0=R[0].t,t1=new Date(),W=c.width,H=c.height,lo=40,hi=300;
+ const X=t=>(t-t0)/(t1-t0)*W,Y=v=>H-(v-lo)/(hi-lo)*H;
+ x.fillStyle='#e8f5e9';x.fillRect(0,Y(180),W,Y(70)-Y(180)); // 70-180 mg/dL band
+ x.beginPath();R.forEach((r,i)=>i?x.lineTo(X(r.t),Y(r.v)):x.moveTo(X(r.t),Y(r.v)));x.strokeStyle='#1565c0';x.lineWidth=2;x.stroke();
+ M.forEach(m=>{x.strokeStyle='#ef6c00';x.beginPath();x.moveTo(X(m.t),0);x.lineTo(X(m.t),H);x.stroke();x.fillStyle='#ef6c00';x.fillText(m.c+'g',X(m.t)+3,12)});
+ const s=await (await fetch('/api/summary')).json();
+ document.getElementById('t').innerHTML='<tr><th>Time</th><th>Carbs</th><th>Start</th><th>Peak</th><th>Rise</th><th>Min to peak</th></tr>'+
+  s.map(r=>`<tr><td>${new Date(r.time).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${r.carbs_g}g</td><td>${r.start_mg_dl??'–'}</td><td>${r.peak_mg_dl??'–'}</td><td>${r.rise_mg_dl??'–'}</td><td>${r.minutes_to_peak??'–'}</td></tr>`).join('');
+}
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ for(const k in d) if(d[k]==='') delete d[k]; else d[k]=Number(d[k]);
+ await fetch('/api/meals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});e.target.reset();load()};
+load();setInterval(load,300000);
+</script></body></html>

@@ -1,0 +1,15 @@
+services:
+  dexbetic:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"   # only reachable from this computer
+    environment:
+      DEMO: "${DEMO:-0}"        # DEMO=1 docker compose up --build  -> fake data
+      # Live Dexcom (optional, she enters her own credentials):
+      # DEXCOM_USER: "${DEXCOM_USER}"
+      # DEXCOM_PASS: "${DEXCOM_PASS}"
+      # DEXCOM_REGION: "ous"
+    volumes:
+      - dexbetic-data:/data     # keeps imported meals and glucose between runs
+volumes:
+  dexbetic-data:
