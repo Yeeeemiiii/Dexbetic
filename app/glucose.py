@@ -1,6 +1,6 @@
 """Glucose source: stored readings (Clarity import) merged with live Dexcom Share readings (if configured).
-DEMO=1 gives fake data. Credentials come from env vars DEXCOM_USER / DEXCOM_PASS (set by HER on her own
-machine; never commit them). Dexcom Share must be enabled in her G7 app."""
+DEMO=1 gives fake data. Credentials come from env vars DEXCOM_USER / DEXCOM_PASS (set by the user on their own
+machine; never commit them). Dexcom Share must be enabled in the Dexcom G7 app."""
 import os, math, random
 from datetime import datetime, timedelta
 from . import db
